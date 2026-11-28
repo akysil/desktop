@@ -31,5 +31,29 @@ describe('getShellEnv', () => {
         ).join(', ')}`
       )
     })
+
+    if (shellKind === 'powershell' || shellKind === 'pwsh') {
+      it(`passes PATHEXT to the shell (${label})`, async t => {
+        const pathext = process.env.PATHEXT
+        t.after(() => {
+          if (pathext === undefined) {
+            delete process.env.PATHEXT
+          } else {
+            process.env.PATHEXT = pathext
+          }
+        })
+        process.env.PATHEXT = '.COM;.EXE;.CMD'
+        const result = await getShellEnv(
+          undefined,
+          shellKind,
+          getPrintenvzPath()
+        )
+        const env = result.kind === 'success' ? result.env : {}
+        const key = Object.keys(env).find(k => k.toUpperCase() === 'PATHEXT')
+        const exts = (key && env[key]?.toUpperCase().split(';')) || []
+        assert.ok(exts.includes('.EXE'), `${exts}`)
+        assert.ok(exts.includes('.CMD'), `${exts}`)
+      })
+    }
   }
 })
