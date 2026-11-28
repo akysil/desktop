@@ -32,7 +32,11 @@ export const getShellEnv = async (
 
   return await new Promise((resolve, reject) => {
     const child = spawn(shell, [...args, quoteCommand(printenvzPath)], {
-      env: {},
+      // PowerShell sets PATHEXT to just `.CPL` when started without it (#23245)
+      env:
+        __WIN32__ && (shellKind === 'powershell' || shellKind === 'pwsh')
+          ? { PATHEXT: process.env.PATHEXT }
+          : {},
       windowsVerbatimArguments,
       argv0,
       stdio: 'pipe',
